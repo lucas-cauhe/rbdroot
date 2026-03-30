@@ -1,0 +1,33 @@
+#!/bin/bash
+
+BASE_COMMAND="sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4G -nographic \
+-device virtio-net-pci,netdev=n0 \
+-netdev tap,id=n0,script=./kvm-brceph-ifup,downscript=./kvm-brceph-ifdown"
+
+while [ $# -gt 0 ]; do
+    case $1 in
+        -g)
+            GRUB="-hda $2"
+            shift 2
+            ;;
+        -k)
+            KERNEL="-kernel $2"
+            shift 2
+            ;;
+        -i)
+            INITRD="-initrd $2"
+            shift 2
+            ;;
+        -p)
+            PARAMS="-append $2"
+            shift 2
+            ;;
+        *)
+            echo "unrecognized parameter $param"
+            exit 1
+            ;;
+    esac
+done
+
+$BASE_COMMAND \
+    $GRUB $KERNEL $INITRD $PARAMS

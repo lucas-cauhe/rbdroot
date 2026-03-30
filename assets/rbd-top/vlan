@@ -1,0 +1,63 @@
+#!/bin/sh
+
+PREREQ=""
+
+prereqs() {
+    echo "$PREREQ"
+}
+
+case "$1" in
+    prereqs)
+        prereqs
+        exit 0
+    ;;
+esac
+
+. /scripts/functions
+. /conf/initramfs.conf
+#. /conf/conf.d/*.conf
+
+if [ -z "$VLAN" ]; then
+    exit 0
+fi
+
+modprobe 8021q
+
+for VLAN_IFACE in ${VLAN:-*}; do
+    SOURCE_IFACE=$(echo $VLAN_IFACE | cut -d":" -f1)
+    if ! ip link show $SOURCE_IFACE && [ "$SOURCE_IFACE" = "auto" ]; then
+	    echo "Configuring auto interface $SOURCE_IFACE"
+	    SOURCE_IFACE=$(ip -o l | cut -d ':' -f2 | grep -o e[a-zA-Z0-9]*$ | head -n1)
+    fi
+    echo "Final iface name $SOURCE_IFACE"
+    VLAN_ID=$(echo $VLAN_IFACE | cut -d":" -f2)
+    log_begin_msg "Bringing up $SOURCE_IFACE.$VLAN_ID"
+    ip link add link $SOURCE_IFACE name $SOURCE_IFACE.$VLAN_ID type vlan id $VLAN_ID
+    ip link set $SOURCE_IFACE up
+    ip link set $SOURCE_IFACE.$VLAN_ID up
+    if [ ! -z "$VLANIP" ]; then
+	    IPV4ADDR=$(echo $VLANIP | cut -d":" -f1)
+	    IPV4NETMASK=$(echo $VLANIP | cut -d":" -f2)
+	    IPV4HOSTNAME=$(echo $VLANIP | cut -d":" -f3)
+	    IPV4DEVICE=$(echo $VLANIP | cut -d":" -f4)
+	    IPV4DNS0=$(echo $VLANIP | cut -d":" -f5)
+	    IPV4CIDR=$(echo $VLANIP | cut -d":" -f6)
+	    if [[ "$SOURCE_IFACE.$VLAN_ID" == $IPV4DEVICE ]]; then
+		    ip a add $IPV4ADDR/$IPV4CIDR dev $SOURCE_IFACE.$VLAN_ID
+
+		    # Used for skipping the roundttt from the configure_network function in scripts/functions
+		    cat <<EOF > /run/net-$SOURCE_IFACE.$VLAN_ID.conf
+DEVICE='$SOURCE_IFACE.$VLAN_ID'
+IPV4ADDR='$IPV4ADDR'
+IPV4NETMASK='$IPV4NETMASK'
+HOSTNAME='$IPV4HOSTNAME'
+IPV4DNS0='$IPV4DNS0'
+EOF
+	    fi
+    fi
+    log_end_msg
+done
+
+sh
+
+exit 0
