@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 
 #
-# Usage: install.sh -i initrd_image -k kernel_image -g
-#
-# Description: Installs rbdroot features on the initrd image provided and
-# creates a new image with the features installed.
+# Create and install kernel and initrd images in the grub bootloader and mount
+# a RBD image as rootfs.
 #
 
 ASSETS=./assets
@@ -18,6 +16,9 @@ KERNEL_IMAGE="/boot/vmlinuz-$KVERSION"
 
 [ ! -e $RESULTS ] && mkdir $RESULTS
 
+#
+# Check that all important packages are installed
+#
 prereqs () {
     # Check initramfs-tools package is installed
     dpkg-query -W initramfs-tools &>/dev/null || \
@@ -25,6 +26,9 @@ prereqs () {
         exit 1)
 }
 
+#
+# Read modules file and load the modules into the new initrd image
+#
 load_modules () {
 
    # Create new initrd
@@ -47,6 +51,9 @@ load_modules () {
    sudo mv /boot/initrd.img.back /boot/$CURRENT_INITRD
 }
 
+#
+# Patch the new initrd image with rbd rootfs capabilities
+#
 apply_initrd_changes () {
 
     mkdir $TMP_DEF
@@ -87,6 +94,9 @@ apply_initrd_changes () {
 
 }
 
+#
+# Partition a raw image and install a bootable partition on it
+#
 grub_partition () {
     PARTITION_IMG="sudo parted $1"
 
@@ -97,6 +107,9 @@ grub_partition () {
     $PARTITION_IMG set 1 boot on
 }
 
+#
+# Create the grub environment in a block device image
+#
 setup_img () {
 
     DEVICE=$(sudo losetup -Pf --show $1)
@@ -110,6 +123,9 @@ setup_img () {
 }
 
 
+#
+# Clean the installation of a grub image
+#
 clean_install () {
 
     sync
@@ -119,6 +135,10 @@ clean_install () {
     sudo losetup -d $2
 }
 
+#
+# Install grub, copy kernel and initrd images, and label the device for /boot
+# mount
+#
 build_grub_image () {
     echo "Creating grub image"
 
@@ -155,6 +175,9 @@ build_grub_image () {
     clean_install $MOUNTPOINT $DEVICE
 }
 
+#
+# CL arguments parsing
+#
 while [ $# -gt 0 ]; do
     case $1 in
         -g)
@@ -173,6 +196,9 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+#
+# Main script
+#
 
 prereqs
 

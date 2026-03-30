@@ -11,12 +11,13 @@ Create a new user in ceph, which has capabilities for the pool where the rbd
 image is going to be located.
 
 Then you will need to specify the connection parameters in the `grub.cfg`
-file, either in `/boot/grub` if physicalled installed or `assets/grub.cfg` if
+file, either in `/boot/grub` if physically installed or `assets/grub.cfg` if
 virtual
 
 > [!WARNING]  
 > Make sure that the rootfs you are using has the same kernel version as the one
-> you are running `install.sh` on, otherwise there might be compatibility conflicts.
+> you are running `install.sh` on, otherwise there might be kernel modules
+> compatibility conflicts.
 
 ### Build the kernel and initrd images
 
