@@ -1,2 +1,0 @@
-/scripts/rbd-bottom/vlan "$@"
-[ -e /conf/param.conf ] && . /conf/param.conf

@@ -1,4 +1,5 @@
 #!/bin/sh
+# Script modified originally from https://github.com/stcz/initramfs-tools-network-hook/tree/main
 
 PREREQ=""
 
@@ -35,29 +36,7 @@ for VLAN_IFACE in ${VLAN:-*}; do
     ip link add link $SOURCE_IFACE name $SOURCE_IFACE.$VLAN_ID type vlan id $VLAN_ID
     ip link set $SOURCE_IFACE up
     ip link set $SOURCE_IFACE.$VLAN_ID up
-    if [ ! -z "$VLANIP" ]; then
-	    IPV4ADDR=$(echo $VLANIP | cut -d":" -f1)
-	    IPV4NETMASK=$(echo $VLANIP | cut -d":" -f2)
-	    IPV4HOSTNAME=$(echo $VLANIP | cut -d":" -f3)
-	    IPV4DEVICE=$(echo $VLANIP | cut -d":" -f4)
-	    IPV4DNS0=$(echo $VLANIP | cut -d":" -f5)
-	    IPV4CIDR=$(echo $VLANIP | cut -d":" -f6)
-	    if [[ "$SOURCE_IFACE.$VLAN_ID" == $IPV4DEVICE ]]; then
-		    ip a add $IPV4ADDR/$IPV4CIDR dev $SOURCE_IFACE.$VLAN_ID
-
-		    # Used for skipping the roundttt from the configure_network function in scripts/functions
-		    cat <<EOF > /run/net-$SOURCE_IFACE.$VLAN_ID.conf
-DEVICE='$SOURCE_IFACE.$VLAN_ID'
-IPV4ADDR='$IPV4ADDR'
-IPV4NETMASK='$IPV4NETMASK'
-HOSTNAME='$IPV4HOSTNAME'
-IPV4DNS0='$IPV4DNS0'
-EOF
-	    fi
-    fi
     log_end_msg
 done
-
-sh
 
 exit 0
